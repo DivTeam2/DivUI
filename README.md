@@ -6,6 +6,18 @@ DivUI adds its own page to the router's web interface (under **Tools → DivUI**
 
 > DivUI is an independent community project. It is not made by or affiliated with the authors of Diversion, amtm, Asuswrt-Merlin or Asus.
 
+<p align="center"><img src="docs/screenshots/dashboard.png" alt="DivUI dashboard: protection status, family cards and blocked counters" width="600"></p>
+
+## Screenshots
+
+| Dashboard | Family: people, bedtime and focus time |
+|---|---|
+| <img src="docs/screenshots/dashboard.png" alt="Dashboard" width="380"> | <img src="docs/screenshots/family.png" alt="Devices and people" width="380"> |
+| **Block whole services** | **Update from GitHub** |
+| <img src="docs/screenshots/services.png" alt="Services" width="380"> | <img src="docs/screenshots/update.png" alt="Backup and update" width="380"> |
+
+*Screenshots use a demo setup with made-up names and devices.*
+
 ## What it does
 
 **Overview**
