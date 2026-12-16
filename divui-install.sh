@@ -9,7 +9,7 @@ cat > "$DIR/divui.sh" <<'DIVUI_SH_EOF'
 #!/bin/sh
 # DivUI - web interface for Diversion (Asuswrt-Merlin Addons API)
 # Usage: divui.sh install | uninstall | mount | service_event <type> <event> | status
-VERSION="4.3"
+VERSION="4.3.1"
 ADDON="divui"
 ADDON_DIR="/jffs/addons/$ADDON"
 PAGE_SRC="$ADDON_DIR/divui.asp"
@@ -663,16 +663,22 @@ ver_gt() { awk -v a="$1" -v b="$2" 'BEGIN { n = split(a, x, "."); m = split(b, y
 div_check() { # writes $DVCHK: yes|no|err  date  installed  note   (compares with the version Diversion publishes)
 	now=$(date '+%Y-%m-%d %H:%M'); cur=$(div_version)
 	if [ -z "$(div_bin)" ]; then echo "err|$now|$cur|Diversion's script was not found." > "$DVCHK"; return 2; fi
-	find_curl; c=""; for x in $CURLS; do c=$x; break; done
-	if [ -z "$c" ]; then echo "err|$now|$cur|curl is not installed." > "$DVCHK"; return 2; fi
-	"$c" -fsL --connect-timeout 15 --max-time 60 -o /tmp/divui.dvrem "$DV_REMOTE" 2> /dev/null
+	# every curl on the router, then again without checking the certificate (old routers have old certificate lists)
+	ET=""; REF=""
+	if ! fetch "$DV_REMOTE" /tmp/divui.dvrem; then
+		echo "err|$now|$cur|Could not download from diversion.ch ($FERR). Try again later." > "$DVCHK"; rm -f /tmp/divui.dvrem; return 2
+	fi
 	rv=""; same=1
-	if head -n 1 /tmp/divui.dvrem 2> /dev/null | grep -q '^#bof'; then
-		rv=$(grep -m1 -E '^VERSION=' /tmp/divui.dvrem | cut -d= -f2 | tr -cd '0-9.')
+	# Diversion's script: a shell script that sets VERSION= (the first lines may change between releases)
+	if head -n 3 /tmp/divui.dvrem | grep -q '^#' && grep -qi 'diversion' /tmp/divui.dvrem; then
+		rv=$(grep -m1 -E '^[[:space:]]*(readonly[[:space:]]+)?VERSION=' /tmp/divui.dvrem | cut -d= -f2 | tr -cd '0-9.')
 		[ "$(md5sum < /tmp/divui.dvrem)" = "$(md5sum < "$(div_bin)")" ] || same=""
 	fi
+	if [ -z "$rv" ]; then
+		got=$(head -c 40 /tmp/divui.dvrem | tr -cd 'A-Za-z0-9 #!/._<>-'); rm -f /tmp/divui.dvrem
+		echo "err|$now|$cur|diversion.ch sent something unexpected (starts with: ${got:-nothing}). Try again later." > "$DVCHK"; return 2
+	fi
 	rm -f /tmp/divui.dvrem
-	if [ -z "$rv" ]; then echo "err|$now|$cur|Could not read the latest version from diversion.ch. Try again later." > "$DVCHK"; return 2; fi
 	if [ "$(ver_gt "$rv" "$cur")" = 1 ]; then echo "yes|$now|$cur|Latest version: $rv" > "$DVCHK"; return 0; fi
 	# same number but a changed file: Diversion calls this a minor update
 	if [ "$rv" = "$cur" ] && [ -z "$same" ]; then echo "yes|$now|$cur|Minor update: same version number ($rv), updated file" > "$DVCHK"; return 0; fi
@@ -919,8 +925,8 @@ gen_report() {
 		done < /tmp/divui.rp
 		# top blocked sites per person
 		[ -n "$files_t" ] && cat $files_t | awk -F'|' 'FILENAME == "/tmp/divui.mp" { split($0, z, " "); p[z[1]] = z[2]; next } $4 > 0 { k = (($1 in p) ? p[$1] : "-") "|" $2; b[k] += $4 } END { for (k in b) print k "|" b[k] }' /tmp/divui.mp - | sort -t'|' -k1,1 -k3,3nr | awk -F'|' '{ n[$1]++; if (n[$1] <= 8) print "T|" $0 }'
-	} > "$WEB/report.htm.tmp"
-	mv -f "$WEB/report.htm.tmp" "$WEB/report.htm"
+	} > "$WEB/report.htm.tmp$$"
+	mv -f "$WEB/report.htm.tmp$$" "$WEB/report.htm"
 	rm -f /tmp/divui.mp /tmp/divui.rq /tmp/divui.rb /tmp/divui.rx /tmp/divui.rp
 }
 # devstats.htm for one device:  Q|domain|lookups   B|domain|blocked|service id|service name
@@ -1600,7 +1606,7 @@ gen_sources() {
 				"$on" "${cnt:-0}" "$when" "$([ "$ok" = 0 ] && echo false || echo true)" "$(json_str "$msg")"
 		done
 		printf ']}\n'
-	} > "$WEB/sources.htm.tmp" && mv -f "$WEB/sources.htm.tmp" "$WEB/sources.htm"
+	} > "$WEB/sources.htm.tmp$$" && mv -f "$WEB/sources.htm.tmp$$" "$WEB/sources.htm"
 }
 # called by /jffs/scripts/dnsmasq.postconf whenever dnsmasq starts
 do_postconf() {
@@ -1731,7 +1737,7 @@ gen_services() {
 			if (hit != "") { if (cf != "") cf = cf ","; cf = cf "\"" al[j] " (" hit ")\""; nc++ }
 		}
 		printf "{\"rules\":%d,\"on\":[%s],\"conflicts\":[%s],\"services\":[%s]}\n", rules, onl, cf, svc
-	}' /tmp/divui.en /tmp/divui.so /tmp/divui.al "$SVC_FILE" > "$WEB/services.htm.tmp" && mv -f "$WEB/services.htm.tmp" "$WEB/services.htm"
+	}' /tmp/divui.en /tmp/divui.so /tmp/divui.al "$SVC_FILE" > "$WEB/services.htm.tmp$$" && mv -f "$WEB/services.htm.tmp$$" "$WEB/services.htm"
 	rm -f /tmp/divui.en /tmp/divui.so /tmp/divui.al
 }
 
@@ -2007,7 +2013,7 @@ gen_sched() {
 		printf '],"active":['
 		awk 'NR > 1 { printf "," } { printf "\"%s\"", $0 }' /tmp/divui.act
 		printf ']}\n'
-	} > "$WEB/sched.htm.tmp" && mv -f "$WEB/sched.htm.tmp" "$WEB/sched.htm"
+	} > "$WEB/sched.htm.tmp$$" && mv -f "$WEB/sched.htm.tmp$$" "$WEB/sched.htm"
 	rm -f /tmp/divui.act
 }
 
@@ -2427,7 +2433,7 @@ gen_status_real() {
 		printf '"svc":%s,' "$( [ -f "$SVC_ON" ] && wc -l < "$SVC_ON" | tr -d ' ' || echo 0)"
 		printf '"extra":{"exact":%s,"wild":%s},' "$(cut -d'|' -f1 "$DATA/totals" 2>/dev/null || echo 0)" "$(cut -d'|' -f2 "$DATA/totals" 2>/dev/null || echo 0)"
 		printf '"lists":{%s},"rebuild":%s,"log":%s,"req":%s}\n' "$lists" "$rb" "$lg" "$req"
-	} > "$WEB/status.htm.tmp" && mv -f "$WEB/status.htm.tmp" "$WEB/status.htm"
+	} > "$WEB/status.htm.tmp$$" && mv -f "$WEB/status.htm.tmp$$" "$WEB/status.htm"
 	if [ -f "$DATA/alerts" ]; then cp -f "$DATA/alerts" "$WEB/alerts.htm"; else : > "$WEB/alerts.htm"; fi
 }
 
@@ -2610,7 +2616,7 @@ do_install() {
 	echo ""
 	echo "DivUI $VERSION installed."
 	OK=true; MSG=""; detect; do_health > /dev/null 2>&1; echo "$MSG"
-	echo "Open: http://$ip/$am_webui_page  (or Tools > Diversion in the router page)"
+	echo "Open: http://$ip/$am_webui_page  (or Tools > DivUI in the router page)"
 }
 
 find_mounted_page() {
@@ -11397,13 +11403,13 @@ cat > "$DIR/divui.asp" <<'DIVUI_ASP_EOF'
 <script type="text/javascript" src="/popup.js"></script>
 <script type="text/javascript" src="/help.js"></script>
 <script type="text/javascript" src="/validator.js"></script>
-<link rel="stylesheet" type="text/css" href="/ext/divui/divui.css?v=4.3" onerror="this.onerror=null;this.href='/user/divui/divui.css?v=4.3'"/>
+<link rel="stylesheet" type="text/css" href="/ext/divui/divui.css?v=4.3.1" onerror="this.onerror=null;this.href='/user/divui/divui.css?v=4.3.1'"/>
 <script>
 var custom_settings = <% get_custom_settings(); %>;
 function initial() { show_menu(); var b = document.getElementById('dv-body'); if (b) b.innerHTML = '<div class="box">DivUI\'s page files are missing. In SSH run: <b>/jffs/addons/divui/divui.sh mount</b></div>'; }
 </script>
-<script src="/ext/divui/divui.js?v=4.3"></script>
-<script>if (!window.DV_LOADED) document.write('<script src="/user/divui/divui.js?v=4.3"><\/script>');</script>
+<script src="/ext/divui/divui.js?v=4.3.1"></script>
+<script>if (!window.DV_LOADED) document.write('<script src="/user/divui/divui.js?v=4.3.1"><\/script>');</script>
 </head>
 <body onload="initial();" class="bg">
 <div id="TopBanner"></div>
