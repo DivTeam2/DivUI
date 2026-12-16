@@ -1,0 +1,4 @@
+src/divui-install.sh
+src/divui-update-*.sh
+src/.built_js
+src/.shipped_*

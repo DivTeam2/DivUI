@@ -9,7 +9,7 @@ cat > "$DIR/divui.sh" <<'DIVUI_SH_EOF'
 #!/bin/sh
 # DivUI - web interface for Diversion (Asuswrt-Merlin Addons API)
 # Usage: divui.sh install | uninstall | mount | service_event <type> <event> | status
-VERSION="4.3.1"
+VERSION="4.3.2"
 ADDON="divui"
 ADDON_DIR="/jffs/addons/$ADDON"
 PAGE_SRC="$ADDON_DIR/divui.asp"
@@ -664,8 +664,16 @@ div_check() { # writes $DVCHK: yes|no|err  date  installed  note   (compares wit
 	now=$(date '+%Y-%m-%d %H:%M'); cur=$(div_version)
 	if [ -z "$(div_bin)" ]; then echo "err|$now|$cur|Diversion's script was not found." > "$DVCHK"; return 2; fi
 	# every curl on the router, then again without checking the certificate (old routers have old certificate lists)
-	ET=""; REF=""
-	if ! fetch "$DV_REMOTE" /tmp/divui.dvrem; then
+	# plain curl, like amtm does (diversion.ch answers other client names with a web page)
+	find_curl; got=""; FERR="curl is not installed"
+	for k in "" k; do
+		for c in $CURLS; do
+			rm -f /tmp/divui.dvrem
+			if "$c" -fsSL$k --retry 1 --connect-timeout 15 --max-time 60 -o /tmp/divui.dvrem "$DV_REMOTE" 2> /tmp/divui.cerr && head -n 3 /tmp/divui.dvrem | grep -q '^#'; then got=1; break 2; fi
+			[ -s /tmp/divui.dvrem ] && FERR="got a web page instead of the script" || FERR="${c##*/}: $(head -n 1 /tmp/divui.cerr | cut -c1-100)"
+		done
+	done
+	if [ -z "$got" ] && [ ! -s /tmp/divui.dvrem ]; then
 		echo "err|$now|$cur|Could not download from diversion.ch ($FERR). Try again later." > "$DVCHK"; rm -f /tmp/divui.dvrem; return 2
 	fi
 	rv=""; same=1
@@ -11403,13 +11411,13 @@ cat > "$DIR/divui.asp" <<'DIVUI_ASP_EOF'
 <script type="text/javascript" src="/popup.js"></script>
 <script type="text/javascript" src="/help.js"></script>
 <script type="text/javascript" src="/validator.js"></script>
-<link rel="stylesheet" type="text/css" href="/ext/divui/divui.css?v=4.3.1" onerror="this.onerror=null;this.href='/user/divui/divui.css?v=4.3.1'"/>
+<link rel="stylesheet" type="text/css" href="/ext/divui/divui.css?v=4.3.2" onerror="this.onerror=null;this.href='/user/divui/divui.css?v=4.3.2'"/>
 <script>
 var custom_settings = <% get_custom_settings(); %>;
 function initial() { show_menu(); var b = document.getElementById('dv-body'); if (b) b.innerHTML = '<div class="box">DivUI\'s page files are missing. In SSH run: <b>/jffs/addons/divui/divui.sh mount</b></div>'; }
 </script>
-<script src="/ext/divui/divui.js?v=4.3.1"></script>
-<script>if (!window.DV_LOADED) document.write('<script src="/user/divui/divui.js?v=4.3.1"><\/script>');</script>
+<script src="/ext/divui/divui.js?v=4.3.2"></script>
+<script>if (!window.DV_LOADED) document.write('<script src="/user/divui/divui.js?v=4.3.2"><\/script>');</script>
 </head>
 <body onload="initial();" class="bg">
 <div id="TopBanner"></div>
