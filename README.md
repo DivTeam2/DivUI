@@ -6,6 +6,8 @@ DivUI adds its own page to the router's web interface (under **Tools → DivUI**
 
 > DivUI is an independent community project. It is not made by or affiliated with the authors of Diversion, amtm, Asuswrt-Merlin or Asus.
 
+> **Built with AI assistance:** DivUI was written largely with an AI assistant (Claude), directed and tested by the maintainer on a real router over many iterations. The code is plain shell and JavaScript, all of it in this repository for anyone to review. The maintainer stands behind it, keeps it updated, and fixes reported bugs. Please report problems in the Issues tab or on the SNBForums thread.
+
 <p align="center"><img src="docs/screenshots/dashboard.png" alt="DivUI dashboard: protection status, family cards and blocked counters" width="600"></p>
 
 ## Screenshots
