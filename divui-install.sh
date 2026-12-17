@@ -4,12 +4,38 @@
 # Uninstall:          sh /jffs/addons/divui/divui.sh uninstall
 DIR=/jffs/addons/divui
 if [ "$1" = "uninstall" ]; then [ -x "$DIR/divui.sh" ] && sh "$DIR/divui.sh" uninstall; exit; fi
+DIVUI_NEW="4.3.3"
+OLD=$(grep -m1 '^VERSION=' "$DIR/divui.sh" 2> /dev/null | cut -d'"' -f2)
+echo "============================================================"
+if [ -n "$OLD" ]; then echo "  DivUI v$DIVUI_NEW  (updating from v$OLD)"; else echo "  DivUI v$DIVUI_NEW  -  web interface for Diversion"; fi
+echo "============================================================"
+echo "  DISCLAIMER & BACKUP NOTICE:"
+echo "  DivUI is an independent community add-on provided \"AS IS\""
+echo "  without warranty of any kind (MIT license). It is not"
+echo "  affiliated with or endorsed by ASUS, RMerlin (Asuswrt-Merlin)"
+echo "  or thelonelycoder (Diversion, amtm)."
+echo ""
+echo "  DivUI was written largely with an AI assistant (Claude) and"
+echo "  tested on an RT-AC87U. Other models are not tested yet."
+echo ""
+echo "  You assume all risk for installing third-party scripts on"
+echo "  your router. Save a JFFS & NVRAM backup first"
+echo "  (Administration -> Restore/Save/Upload Setting, or BACKUPMON)."
+echo "  DivUI changes DNS and firewall rules; if DNS stops working"
+echo "  after a change, it undoes the change by itself."
+echo "============================================================"
+# ask only when someone is at the keyboard (updates from the DivUI page run on their own)
+if [ -t 0 ] && [ -z "$DIVUI_AUTO" ] && [ "$1" != "-y" ]; then
+	printf 'Do you accept and wish to install DivUI v%s? [y/N]: ' "$DIVUI_NEW"
+	read -r a
+	case "$a" in y | Y | yes | YES | Yes) ;; *) echo "Cancelled. Nothing was changed."; exit 0 ;; esac
+fi
 mkdir -p "$DIR" || { echo "Cannot write to /jffs. Enable JFFS in Administration > System."; exit 1; }
 cat > "$DIR/divui.sh" <<'DIVUI_SH_EOF'
 #!/bin/sh
 # DivUI - web interface for Diversion (Asuswrt-Merlin Addons API)
 # Usage: divui.sh install | uninstall | mount | service_event <type> <event> | status
-VERSION="4.3.2"
+VERSION="4.3.3"
 ADDON="divui"
 ADDON_DIR="/jffs/addons/$ADDON"
 PAGE_SRC="$ADDON_DIR/divui.asp"
@@ -2349,7 +2375,7 @@ install_file() { # checks an installer and runs it in the background
 	fi
 	if ! sh -n "$f" 2> /dev/null; then rm -f "$f"; OK=false; MSG="The installer has errors. Nothing was changed."; return; fi
 	newv=$(grep -m1 -oE '^VERSION="[0-9.]+"' "$f" | grep -oE '[0-9.]+')
-	( sleep 2; sh "$f" > /tmp/divui-update.log 2>&1; rm -f "$f" ) > /dev/null 2>&1 &
+	( sleep 2; DIVUI_AUTO=1 sh "$f" -y < /dev/null > /tmp/divui-update.log 2>&1; rm -f "$f" ) > /dev/null 2>&1 &
 	MSG="Installing DivUI ${newv:-update}. The page will reload in a few seconds."
 }
 
@@ -11411,13 +11437,13 @@ cat > "$DIR/divui.asp" <<'DIVUI_ASP_EOF'
 <script type="text/javascript" src="/popup.js"></script>
 <script type="text/javascript" src="/help.js"></script>
 <script type="text/javascript" src="/validator.js"></script>
-<link rel="stylesheet" type="text/css" href="/ext/divui/divui.css?v=4.3.2" onerror="this.onerror=null;this.href='/user/divui/divui.css?v=4.3.2'"/>
+<link rel="stylesheet" type="text/css" href="/ext/divui/divui.css?v=4.3.3" onerror="this.onerror=null;this.href='/user/divui/divui.css?v=4.3.3'"/>
 <script>
 var custom_settings = <% get_custom_settings(); %>;
 function initial() { show_menu(); var b = document.getElementById('dv-body'); if (b) b.innerHTML = '<div class="box">DivUI\'s page files are missing. In SSH run: <b>/jffs/addons/divui/divui.sh mount</b></div>'; }
 </script>
-<script src="/ext/divui/divui.js?v=4.3.2"></script>
-<script>if (!window.DV_LOADED) document.write('<script src="/user/divui/divui.js?v=4.3.2"><\/script>');</script>
+<script src="/ext/divui/divui.js?v=4.3.3"></script>
+<script>if (!window.DV_LOADED) document.write('<script src="/user/divui/divui.js?v=4.3.3"><\/script>');</script>
 </head>
 <body onload="initial();" class="bg">
 <div id="TopBanner"></div>

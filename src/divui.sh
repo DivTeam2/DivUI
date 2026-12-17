@@ -1,7 +1,7 @@
 #!/bin/sh
 # DivUI - web interface for Diversion (Asuswrt-Merlin Addons API)
 # Usage: divui.sh install | uninstall | mount | service_event <type> <event> | status
-VERSION="4.3.2"
+VERSION="4.3.3"
 ADDON="divui"
 ADDON_DIR="/jffs/addons/$ADDON"
 PAGE_SRC="$ADDON_DIR/divui.asp"
@@ -2341,7 +2341,7 @@ install_file() { # checks an installer and runs it in the background
 	fi
 	if ! sh -n "$f" 2> /dev/null; then rm -f "$f"; OK=false; MSG="The installer has errors. Nothing was changed."; return; fi
 	newv=$(grep -m1 -oE '^VERSION="[0-9.]+"' "$f" | grep -oE '[0-9.]+')
-	( sleep 2; sh "$f" > /tmp/divui-update.log 2>&1; rm -f "$f" ) > /dev/null 2>&1 &
+	( sleep 2; DIVUI_AUTO=1 sh "$f" -y < /dev/null > /tmp/divui-update.log 2>&1; rm -f "$f" ) > /dev/null 2>&1 &
 	MSG="Installing DivUI ${newv:-update}. The page will reload in a few seconds."
 }
 

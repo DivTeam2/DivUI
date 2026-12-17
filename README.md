@@ -77,7 +77,7 @@ Log in to the router over SSH and run:
 curl -fsL https://raw.githubusercontent.com/DivTeam2/DivUI/main/divui-install.sh -o /tmp/divui-install.sh && sh /tmp/divui-install.sh
 ```
 
-Then open the router's web page and go to **Tools → DivUI** (refresh the page once if the tab doesn't show yet).
+The installer shows a disclaimer and asks you to confirm (add `-y` to skip the question). Then open the router's web page and go to **Tools → DivUI** (refresh the page once if the tab doesn't show yet).
 
 **Update:** in DivUI open **System → Backup & update → Option 1: update from GitHub**, press **Check for updates**, then **Install**. The router downloads the newest `divui-install.sh` from this repository by itself. If the router can't reach GitHub, download `divui-install.sh` and use **Option 2: upload installer file**, or run the install command above again.
 
