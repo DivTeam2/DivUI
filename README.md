@@ -1,5 +1,14 @@
 # DivUI
 
+> [!WARNING]
+> **DivUI is withdrawn. Please do not install it.**
+> The current version changes things that belong to Diversion: it edits the dnsmasq settings Diversion generates (including removing Diversion's query logging), writes to Diversion's list files directly, and drives Diversion's own web UI backend. That was wrong, and the "works alongside Diversion" claim was not accurate. The installer has been disabled while DivUI is reworked so it no longer touches anything Diversion owns.
+>
+> **Already installed?** Remove it with `sh /jffs/addons/divui/divui.sh uninstall`, then run `service restart_dnsmasq` (or reboot) so Diversion's own settings are back as Diversion set them.
+>
+> Apologies to thelonelycoder and Diversion users for the trouble.
+
+
 **A full web interface for the [Diversion](https://diversion.ch) ad blocker on Asus routers running Asuswrt-Merlin.**
 
 DivUI adds its own page to the router's web interface (under **Tools → DivUI**), so you can run Diversion and manage your family's internet from a browser or phone instead of the SSH menu.
@@ -72,6 +81,8 @@ DivUI adds its own page to the router's web interface (under **Tools → DivUI**
 DivUI is written for the old busybox shell found on older Merlin routers, so it should also run on newer ones.
 
 ## Install
+
+**The installer is currently disabled (see the warning at the top).**
 
 Log in to the router over SSH and run:
 
